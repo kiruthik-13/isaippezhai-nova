@@ -4,6 +4,8 @@ Tamil music player built as a standalone HTML app, with an Electron desktop app 
 
 ## Use as an app
 
+Install guide PDF: [IsaippezhaiNova-Install-Guide.pdf](./IsaippezhaiNova-Install-Guide.pdf)
+
 ### Windows desktop app
 
 The NSIS installer registers the app as the default for `.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`, `.aac` and `.opus` files for the current user. Double-click an audio file to open it in Isaippezhai Nova.
