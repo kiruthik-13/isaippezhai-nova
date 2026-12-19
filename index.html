@@ -121,15 +121,34 @@ body[data-size=s] .orbwrap{width:120px}body[data-size=s] .meta{text-align:left}b
 const $=id=>document.getElementById(id),R=document.documentElement;
 const F=[31,62,125,250,500,1000,2000,4000,8000,16000],FL=["31","62","125","250","500","1k","2k","4k","8k","16k"];
 const PRE={"சமம்":[0,0,0,0,0,0,0,0,0,0],"பேஸ் அதிகம்":[7,6,4,2,0,0,0,0,0,0],"குரல் தெளிவு":[-2,-1,0,3,5,5,3,1,0,-1],"ராக்":[5,4,2,-1,-2,-1,2,4,5,5],"பாப்":[-1,2,4,4,2,0,-1,-1,-1,-1],"கிளாசிக்கல்":[4,3,2,1,0,0,0,1,2,3],"நடனம்":[6,5,2,0,0,-2,-1,3,4,4]};
-const S={g:F.map(()=>0),bass:0,cla:0,rev:0,lev:0,spd:1,sp3:false,spr:4,mode:"ring",glow:80,size:"l"};
+const S={g:F.map(()=>0),bass:0,cla:0,rev:0,lev:0,spd:1,sp3:false,spr:4,mode:"ring",glow:80,size:"l",vol:85,sort:"",favo:false,shuf:false,rep:0,idx:-1,pos:0,lib:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem("nova")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("nova",JSON.stringify(S))}catch(e){}};
-let tracks=[],idx=-1,shuf=false,rep=0,favo=false,ctx,an,pn,dry,sp3g,cmp,wet,bassN,claN,filt=[],LOG=null,peaks=null,stT,dc,wl,hueC=260,hueT=260,pulse=0,avgB=0,ang=0;
-const au=new Audio();au.volume=.85;au.preservesPitch=true;
+let saveT;const saveNow=()=>{clearTimeout(saveT);try{localStorage.setItem("nova",JSON.stringify(S))}catch(e){}};
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,150)};
+let tracks=[],idx=-1,shuf=!!S.shuf,rep=S.rep||0,favo=!!S.favo,ctx,an,pn,dry,sp3g,cmp,wet,bassN,claN,filt=[],LOG=null,peaks=null,stT,dc,wl,hueC=260,hueT=260,pulse=0,avgB=0,ang=0,restoringPos=0;
+const au=new Audio();au.volume=(S.vol||85)/100;au.preservesPitch=true;
 const fmt=s=>isFinite(s)?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"0:00";
 const vib=n=>navigator.vibrate&&navigator.vibrate(n);
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2200)};
 const hue=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
+
+// auto save: settings in localStorage, audio files in IndexedDB
+let dbP;
+const openDB=()=>dbP||(dbP=new Promise((ok,no)=>{const q=indexedDB.open("nova-files",1);q.onupgradeneeded=()=>q.result.createObjectStore("files",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+const txDone=tx=>new Promise((ok,no)=>{tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});
+async function putFile(r){try{const d=await openDB(),tx=d.transaction("files","readwrite");tx.objectStore("files").put(r);await txDone(tx)}catch(e){console.warn("save file",e)}}
+async function getAllFiles(){const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction("files","readonly").objectStore("files").getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+const saveLibrary=()=>{S.lib=tracks.map(t=>({id:t.id,name:t.name,fav:!!t.fav,d:t.d||0,type:t.f.type,size:t.f.size,lastModified:t.f.lastModified}));save()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+async function restoreLibrary(){try{
+ const recs=await getAllFiles(),byId=new Map(recs.map(r=>[r.id,r]));
+ tracks=(S.lib||[]).filter(m=>byId.has(m.id)).map(m=>{const f=byId.get(m.id).f;return{id:m.id,f,name:m.name,fav:!!m.fav,d:m.d||0,url:URL.createObjectURL(f)}});
+ if(S.sort=="n")tracks.sort((a,b)=>a.name.localeCompare(b.name,"ta"));
+ if(S.sort=="d")tracks.sort((a,b)=>(a.d||0)-(b.d||0));
+ render();
+ if(S.idx>=0&&S.idx<tracks.length){idx=S.idx;restoringPos=S.pos||0;const t=tracks[idx];au.src=t.url;au.playbackRate=S.spd;$("ttl").textContent=t.name;$("sub").textContent=t.f.name.split(".").pop().toUpperCase()+" · "+(t.f.size/1048576).toFixed(1)+" MB";$("cl").textContent=[...t.name][0]||"♪";hueT=hue(t.name);render();wave(t)}else idx=-1;
+ $("vol").value=S.vol;$("sort").value=S.sort||"";$("shuf").classList.toggle("on",shuf);$("rep").textContent=rep==2?"⟲¹":"⟲";$("rep").classList.toggle("on",rep>0);$("favo").classList.toggle("on",favo);
+ }catch(e){console.warn("restore",e)}}
 
 // sizes, fullscreen, panel
 const SZ=[["l","▣ பெரிய"],["m","▢ நடுத்தர"],["s","▭ மினி"]];
@@ -199,13 +218,14 @@ $("smart").onclick=async()=>{if(!an||au.paused){toast("பாடலை இயக
 function row(t,i){const li=document.createElement("li");if(i==idx)li.className="cur";
  li.innerHTML=`<div class="mc" style="--c:${hue(t.name)}"></div><div class="t"></div><div class="d">${t.d?fmt(t.d):""}</div><button class="fv${t.fav?" y":""}" aria-label="பிடித்தது">${t.fav?"♥":"♡"}</button>`;
  li.children[0].textContent=[...t.name][0]||"♪";li.children[1].textContent=t.name;li.onclick=()=>{load(i,true);if(innerWidth<=820)$("panel").classList.remove("open")};
- li.children[3].onclick=e=>{e.stopPropagation();t.fav=!t.fav;render()};return li}
+ li.children[3].onclick=e=>{e.stopPropagation();t.fav=!t.fav;saveLibrary();render()};return li}
 function render(){const q=$("q").value.trim().toLowerCase(),ul=$("list");ul.innerHTML="";
  tracks.forEach((t,i)=>{if(q&&!t.name.toLowerCase().includes(q))return;if(favo&&!t.fav)return;ul.appendChild(row(t,i))});$("drop").style.display=tracks.length?"none":"block"}
-function add(fs){[...fs].filter(f=>f.type.startsWith("audio")||/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(f.name)).forEach(f=>tracks.push({f,name:f.name.replace(/\.[^.]+$/,""),url:URL.createObjectURL(f)}));render();if(idx<0&&tracks.length)load(0,false)}
+async function add(fs){const files=[...fs].filter(f=>f.type.startsWith("audio")||/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(f.name));for(const f of files){const r={id:uid(),f,name:f.name.replace(/\.[^.]+$/,""),fav:false,d:0};tracks.push({...r,url:URL.createObjectURL(f)});await putFile(r)}saveLibrary();render();if(idx<0&&tracks.length)load(0,false)}
 $("addf").onclick=()=>$("file").click();$("addd").onclick=()=>$("dir").click();$("file").onchange=e=>add(e.target.files);$("dir").onchange=e=>add(e.target.files);
-$("q").oninput=render;$("favo").onclick=e=>{favo=!favo;e.target.classList.toggle("on",favo);render()};
-$("sort").onchange=e=>{const c=tracks[idx];if(e.target.value=="n")tracks.sort((a,b)=>a.name.localeCompare(b.name,"ta"));if(e.target.value=="d")tracks.sort((a,b)=>(a.d||0)-(b.d||0));idx=c?tracks.indexOf(c):-1;render()};
+$("q").oninput=render;$("favo").onclick=e=>{favo=!favo;S.favo=favo;e.target.classList.toggle("on",favo);save();render()};
+function sortTracks(){const c=tracks[idx];if(S.sort=="n")tracks.sort((a,b)=>a.name.localeCompare(b.name,"ta"));if(S.sort=="d")tracks.sort((a,b)=>(a.d||0)-(b.d||0));idx=c?tracks.indexOf(c):-1;S.idx=idx;saveLibrary();render()}
+$("sort").onchange=e=>{S.sort=e.target.value;sortTracks()};
 document.body.ondragover=e=>e.preventDefault();document.body.ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)};
 
 async function wave(t){peaks=null;try{if(t.f.size>80e6)return;dc=dc||new AudioContext();const b=await dc.decodeAudioData(await t.f.arrayBuffer());if(tracks[idx]!==t)return;
@@ -215,7 +235,7 @@ function drawWF(){const c=$("wf"),g=c.getContext("2d"),w=c.width,h=c.height,n=pe
 const seekTo=e=>{if(au.duration){const r=$("wf").getBoundingClientRect();au.currentTime=au.duration*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))}};
 let sk=false;$("wf").onpointerdown=e=>{sk=true;$("wf").setPointerCapture(e.pointerId);seekTo(e)};$("wf").onpointermove=e=>sk&&seekTo(e);$("wf").onpointerup=()=>{sk=false;vib(6)};
 
-function load(i,go){idx=i;const t=tracks[i];au.src=t.url;au.playbackRate=S.spd;$("ttl").textContent=t.name;$("sub").textContent=t.f.name.split(".").pop().toUpperCase()+" · "+(t.f.size/1048576).toFixed(1)+" MB";
+function load(i,go){idx=i;S.idx=i;S.pos=0;save();restoringPos=0;const t=tracks[i];au.src=t.url;au.playbackRate=S.spd;$("ttl").textContent=t.name;$("sub").textContent=t.f.name.split(".").pop().toUpperCase()+" · "+(t.f.size/1048576).toFixed(1)+" MB";
  $("cl").textContent=[...t.name][0]||"♪";hueT=hue(t.name);render();wave(t);
  if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:"இசைப்பேழை நோவா"});
   [["play",play],["pause",()=>au.pause()],["previoustrack",prev],["nexttrack",nextT],["seekto",d=>au.currentTime=d.seekTime]].forEach(([a,f])=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}})}
@@ -224,13 +244,13 @@ async function play(){init();if(ctx.state=="suspended")await ctx.resume();if(idx
 const nextT=()=>tracks.length&&load(shuf?Math.floor(Math.random()*tracks.length):(idx+1)%tracks.length,true);
 const prev=()=>{if(!tracks.length)return;if(au.currentTime>3)au.currentTime=0;else load((idx-1+tracks.length)%tracks.length,true)};
 $("play").onclick=()=>{vib(10);au.paused?play():au.pause()};$("next").onclick=nextT;$("prev").onclick=prev;
-$("shuf").onclick=e=>{shuf=!shuf;e.target.classList.toggle("on",shuf)};
-$("rep").onclick=e=>{rep=(rep+1)%3;e.target.textContent=rep==2?"⟲¹":"⟲";e.target.classList.toggle("on",rep>0)};
-$("vol").oninput=e=>au.volume=e.target.value/100;
+$("shuf").onclick=e=>{shuf=!shuf;S.shuf=shuf;e.target.classList.toggle("on",shuf);save()};
+$("rep").onclick=e=>{rep=(rep+1)%3;S.rep=rep;e.target.textContent=rep==2?"⟲¹":"⟲";e.target.classList.toggle("on",rep>0);save()};
+$("vol").oninput=e=>{au.volume=e.target.value/100;S.vol=+e.target.value;save()};
 au.onplay=async()=>{$("play").textContent="⏸";document.body.classList.add("playing");try{wl=await navigator.wakeLock.request("screen")}catch(e){}};
 au.onpause=()=>{$("play").textContent="▶";document.body.classList.remove("playing");try{wl&&wl.release()}catch(e){}};
-au.ontimeupdate=()=>{$("cur").textContent=fmt(au.currentTime)};
-au.onloadedmetadata=()=>{$("dur").textContent=fmt(au.duration);if(tracks[idx]){tracks[idx].d=au.duration;render()}};
+let posT=0;au.ontimeupdate=()=>{$("cur").textContent=fmt(au.currentTime);S.pos=au.currentTime;const n=Date.now();if(n-posT>2000){posT=n;save()}};
+au.onloadedmetadata=()=>{$("dur").textContent=fmt(au.duration);if(restoringPos>0&&restoringPos<au.duration-1)au.currentTime=restoringPos;restoringPos=0;if(tracks[idx]){tracks[idx].d=au.duration;saveLibrary();render()}};
 au.onended=()=>{if(rep==2){au.currentTime=0;au.play()}else if(rep==1||idx<tracks.length-1)nextT()};
 // swipe / tap on orb
 let sx=null;const ow=$("ow");ow.onpointerdown=e=>sx=e.clientX;
@@ -281,7 +301,7 @@ $("conv").onclick=async()=>{const m=$("msg"),p=$("prog");if(idx<0){m.textContent
   if($("apEq").checked){const lb=off.createBiquadFilter();lb.type="lowshelf";lb.frequency.value=90;lb.gain.value=S.bass;n.connect(lb);n=lb;F.forEach((f,i)=>{const b=off.createBiquadFilter();b.type="peaking";b.frequency.value=f;b.Q.value=1.2;b.gain.value=S.g[i];n.connect(b);n=b});const hb=off.createBiquadFilter();hb.type="highshelf";hb.frequency.value=9000;hb.gain.value=S.cla;n.connect(hb);n=hb}
   n.connect(off.destination);sc.start();const blob=wav(await off.startRendering()),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=t.name+".wav";a.click();
   p.hidden=true;m.textContent="முடிந்தது: "+t.name+".wav"}catch(e){p.hidden=true;m.textContent="மாற்ற முடியவில்லை."}};
-setSize(S.size);render();drawEQ();
+setSize(S.size);drawEQ();restoreLibrary();addEventListener("pagehide",saveNow);addEventListener("visibilitychange",()=>{if(document.hidden)saveNow()});
 </script>
 </body>
 </html>
