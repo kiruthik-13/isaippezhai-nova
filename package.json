@@ -1,15 +1,49 @@
 {
   "name": "isaippezhai-nova",
-  "version": "1.0.0",
-  "description": "இசைப்பேழை நோவா - Tamil music player",
+  "version": "1.1.0",
+  "description": "Tamil music player",
   "main": "main.js",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win" },
-  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.0.0" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
   "build": {
     "appId": "com.srieethulasimedia.isaippezhainova",
-    "productName": "IsaippezhaiNova",
-    "files": ["main.js", "index.html"],
-    "win": { "target": "nsis" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true }
+    "productName": "Isaippezhai Nova",
+    "artifactName": "IsaippezhaiNova-Setup-${version}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "manifest.webmanifest",
+      "sw.js",
+      "icon-192.png",
+      "icon-512.png",
+      "icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["mp3", "wav", "ogg", "m4a", "flac", "aac", "opus"],
+        "name": "Audio File",
+        "description": "Open with Isaippezhai Nova"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "menuCategory": "Music",
+      "runAfterFinish": true
+    }
   }
 }
