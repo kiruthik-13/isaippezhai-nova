@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Isaippezhai Nova icon">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17123d"/>
+      <stop offset="1" stop-color="#4a1d8f"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00f0ff"/>
+      <stop offset="1" stop-color="#ff007f"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
+  <circle cx="32" cy="34" r="21" fill="none" stroke="url(#brand)" stroke-width="2.4" opacity=".95"/>
+  <circle cx="32" cy="34" r="16" fill="none" stroke="#00f0ff" stroke-width="1" opacity=".35"/>
+  <g fill="url(#brand)" opacity=".9">
+    <rect x="17" y="41" width="3" height="7" rx="1.5"/>
+    <rect x="23" y="37" width="3" height="11" rx="1.5"/>
+    <rect x="29" y="44" width="3" height="4" rx="1.5"/>
+    <rect x="35" y="35" width="3" height="13" rx="1.5"/>
+    <rect x="41" y="39" width="3" height="9" rx="1.5"/>
+  </g>
+  <path d="M28 16h4v25.5a7.5 7.5 0 1 1-4-6.7V21.5l14-3.2v6.4l-10 2.3V16z" fill="url(#brand)" filter="url(#glow)"/>
+  <path d="M50 5l2.2 6.8L59 14l-6.8 2.2L50 23l-2.2-6.8L41 14l6.8-2.2z" fill="#00f0ff" filter="url(#glow)"/>
+</svg>
