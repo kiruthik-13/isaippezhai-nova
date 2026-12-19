@@ -15,6 +15,7 @@
     "appId": "com.srieethulasimedia.isaippezhainova",
     "productName": "Isaippezhai Nova",
     "artifactName": "IsaippezhaiNova-Setup-${version}.${ext}",
+    "afterPack": "./afterPack.js",
     "files": [
       "main.js",
       "preload.js",
