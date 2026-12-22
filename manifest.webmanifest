@@ -2,7 +2,7 @@
   "name": "Isaippezhai Nova",
   "short_name": "Nova",
   "description": "Tamil music player",
-  "start_url": "./index.html",
+  "start_url": "./mobile.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

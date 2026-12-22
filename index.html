@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>இசைப்பேழை நோவா</title>
 <link href="https://fonts.googleapis.com/css2?family=Mukta+Malar:wght@400;600;800&display=swap" rel="stylesheet">
-<script>if(!window.novaDesktop)document.documentElement.classList.add('pwa');</script>
+<script>if(!window.novaDesktop&&!/mobile\.html(?:$|\?)/.test(location.pathname+location.search)&&matchMedia('(max-width:820px)').matches)location.replace('./mobile.html');if(!window.novaDesktop)document.documentElement.classList.add('pwa');</script>
 <style>
 :root{--h:260;--pl:0;--ac:hsl(var(--h) 90% 64%);--bg:#07080d;--gl:rgba(255,255,255,.07);--ln:rgba(255,255,255,.12);--ink:#f3f4fa;--mute:#98a0b8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}

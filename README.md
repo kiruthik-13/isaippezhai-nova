@@ -21,9 +21,11 @@ The installer is written to `dist/IsaippezhaiNova-Setup-<version>.exe`.
 
 ### Web / PWA
 
-Open the live site in Chrome or Edge and choose **Install app** / **Add to Home screen**:
+Open the live site on your phone and choose **Install app** / **Add to Home screen**:
 
 https://kiruthik-13.github.io/isaippezhai-nova/
+
+Phones automatically open the dedicated mobile player (`mobile.html`) with four tabs: **இசை / வரிசை / ஒலி / கருவிகள்**. Desktop browsers and the Windows app keep the full player (`index.html`).
 
 ## Load music
 
