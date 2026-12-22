@@ -1,4 +1,4 @@
-const CACHE = 'nova-app-v9';
+const CACHE = 'nova-app-v10';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './icon-180.png', './icon-192.png', './icon-384.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
