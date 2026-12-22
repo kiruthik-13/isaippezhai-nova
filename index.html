@@ -113,7 +113,7 @@ body[data-size=s] .orbwrap{width:120px}body[data-size=s] .meta{text-align:left}b
      <g fill="url(#ngrad)"><rect class="eqbar" x="16" y="41" width="3" height="7" rx="1.5"/><rect class="eqbar" x="22" y="37" width="3" height="11" rx="1.5"/><rect class="eqbar" x="28" y="43" width="3" height="5" rx="1.5"/><rect class="eqbar" x="34" y="35" width="3" height="13" rx="1.5"/><rect class="eqbar" x="40" y="39" width="3" height="9" rx="1.5"/></g>
      <path d="M28 16h4v25.5a7.5 7.5 0 1 1-4-6.7V21.5l14-3.2v6.4l-10 2.3V16z" fill="url(#ngrad)" filter="url(#nglow)"/>
      <path class="nova-star" d="M50 5l2.2 6.8L59 14l-6.8 2.2L50 23l-2.2-6.8L41 14l6.8-2.2z" fill="#00f0ff" filter="url(#nglow)"/>
-    </svg><span class="wm">இசைப்பேழை நோவா</span></div><div class="tb"><button id="music" aria-label="இசை கோப்புறை" title="Add Music folder">♫</button><button id="sz">▣ பெரிய</button><button id="fs" aria-label="முழுத்திரை">⛶</button><button id="fab" aria-label="மெனு">☰</button></div></div>
+    </svg><span class="wm">இசைப்பேழை நோவா</span></div><div class="tb"><button id="music" aria-label="இசை கோப்புறை" title="Private scan (local only)">♫</button><button id="sz">▣ பெரிய</button><button id="fs" aria-label="முழுத்திரை">⛶</button><button id="fab" aria-label="மெனு">☰</button></div></div>
   <div class="orbwrap" id="ow"><canvas id="orb" width="720" height="720"></canvas><div class="cover" id="cov"><span id="cl">♪</span></div></div>
   <div class="meta"><div id="ttl">பாடலைச் சேர்க்கவும்</div><div id="sub">கோப்புகளை இழுத்து விடவும் · ☰ அழுத்தவும்</div></div>
   <div class="wfbox"><canvas id="wf" width="1000" height="56"></canvas><div class="tm"><span id="cur">0:00</span><span id="dur">0:00</span></div></div>
@@ -123,7 +123,7 @@ body[data-size=s] .orbwrap{width:120px}body[data-size=s] .meta{text-align:left}b
  <aside class="panel" id="panel">
   <div class="tabs" id="tabs"><button class="on" data-t="p1">வரிசை</button><button data-t="p2">ஒலி</button><button data-t="p3">கருவிகள்</button></div>
   <div class="pane show" id="p1">
-   <div class="row" style="margin-top:0"><button id="addf">＋ Add Music</button><button id="addd">📁 Load Folder</button><button id="favo">♥</button><select id="sort" aria-label="வரிசை"><option value="">சேர்த்த முறை</option><option value="n">பெயர்</option><option value="d">நீளம்</option></select></div>
+   <div class="row" style="margin-top:0"><button id="addf">＋ Add Music</button><button id="addd">📁 Load Folder</button><button id="scan" title="Private local scan">🔒 Private Scan</button><button id="favo">♥</button><select id="sort" aria-label="வரிசை"><option value="">சேர்த்த முறை</option><option value="n">பெயர்</option><option value="d">நீளம்</option></select></div>
    <input id="q" placeholder="தேடு…" aria-label="தேடு" style="margin-top:10px">
    <ul id="list"></ul><div class="empty" id="drop">ஆடியோ கோப்புகளை இங்கே இழுத்து விடவும் / Drag & drop audio files here</div>
    <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" multiple hidden>
@@ -294,6 +294,41 @@ async function loadMusicFolder(opts={}){
  }catch(e){ console.error(e); if(!opts.silent) toast("கோப்புறை திறக்க முடியவில்லை"); return 0; }
 }
 $("music").onclick=()=>loadMusicFolder();
+const PRIVATE_EXT=/\.(mp3|wav|ogg|m4a)$/i;
+const pDB={
+ open(){return new Promise((res,rej)=>{const r=indexedDB.open("nova-private",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("folders"))r.result.createObjectStore("folders")};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+ async get(k){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction("folders").objectStore("folders").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}},
+ async set(k,v){try{const db=await this.open();return await new Promise(res=>{const tx=db.transaction("folders","readwrite");tx.objectStore("folders").put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)})}catch(e){return false}}
+};
+async function walkHandle(dir,out,depth=0){
+ if(depth>4)return;
+ for await(const [name,h] of dir.entries()){
+  if(h.kind==="directory"){if(!name.startsWith("."))await walkHandle(h,out,depth+1);continue}
+  if(PRIVATE_EXT.test(name)){try{out.push(await h.getFile())}catch(e){}}
+ }
+}
+async function scanHandle(h){
+ const out=[];await walkHandle(h,out);
+ out.sort((a,b)=>(a.name||"").localeCompare((b.name||""),undefined,{numeric:true,sensitivity:"base"}));
+ return add(out,{sortByName:true,folderOnly:true});
+}
+async function privateScan(){
+ if(window.novaDesktop&&novaDesktop.openMusicFolder){
+  const n=await loadMusicFolder({silent:true});
+  toast(n?`Private scan complete: Added ${n} song${n===1?"":"s"}`:"Private scan complete: no new songs");return;
+ }
+ if(!window.showDirectoryPicker){toast("Private scan needs folder access; use Load Folder on this browser");$("dir").click();return}
+ try{
+  let h=await pDB.get("root");
+  const granted=h&&h.queryPermission&&await h.queryPermission({mode:"read"})==="granted";
+  if(!granted){h=await window.showDirectoryPicker({mode:"read"});if(h.requestPermission&&await h.requestPermission({mode:"read"})!=="granted"){toast("Folder access was not granted");return}await pDB.set("root",h)}
+  const n=await scanHandle(h);
+  toast(n?`Private scan complete: Added ${n} song${n===1?"":"s"}`:"Private scan complete: no new songs");
+ }catch(e){if(e&&e.name!=="AbortError")console.error(e);toast("Private scan unavailable or cancelled")}
+}
+$("scan").onclick=privateScan;
+if(window.novaDesktop&&novaDesktop.openMusicFolder)setTimeout(()=>loadMusicFolder({silent:true}),500);
+else if(window.showDirectoryPicker)(async()=>{try{const h=await pDB.get("root");if(h&&h.queryPermission&&await h.queryPermission({mode:"read"})==="granted")await scanHandle(h)}catch(e){}})();
 $("q").oninput=render;$("favo").onclick=e=>{favo=!favo;S.favo=favo;e.target.classList.toggle("on",favo);save();render()};
 async function removeTrack(id,deleteFile){
  const i=tracks.findIndex(t=>t.id===id); if(i<0) return;

@@ -32,8 +32,9 @@ https://kiruthik-13.github.io/isaippezhai-nova/
 - Loaded tracks are sorted by filename, duplicates are skipped (same file name and size), and the track title is the filename without extension.
 - After loading, Nova shows a message like `Added 24 songs` (or `No supported music found in this folder`).
 - Drag and drop audio files/folders onto the player also works.
+- **Private Scan** (`🔒`) scans only on your device—nothing is uploaded. On Windows it automatically checks your Music, Downloads, Desktop, Documents and Videos folders on launch and when you press `♫` or `🔒 Private Scan`. On supported browsers (Chrome/Edge), press `🔒 Private Scan` once and choose a folder; Nova remembers that folder reference (not your audio files) and rescans it on later visits. Other browsers fall back to **Load Folder**.
 
-**Note:** For privacy and security, browsers can’t scan your device automatically. Use **Add Music** to pick songs, or **Load Folder** to choose a folder (folder selection support depends on your browser/device). The playlist lasts for the current session; audio files are not saved in browser storage/localStorage.
+**Privacy:** Scanning and playback happen locally. Nova stores settings in localStorage and, for web Private Scan, only a folder reference in IndexedDB; it never saves audio files in localStorage/IndexedDB or uploads them. The playlist lasts for the current session. Browser folder access always needs your one-time permission and is not available on every device/browser.
 
 ## Auto save
 

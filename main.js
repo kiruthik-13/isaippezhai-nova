@@ -37,20 +37,33 @@ function sendFiles() {
   if (files.length) win.webContents.send('nova:open-files', files);
 }
 
+function scanRoots() {
+  const roots = new Set();
+  for (const key of ['music', 'downloads', 'desktop', 'documents', 'videos']) {
+    try { roots.add(path.resolve(app.getPath(key))); } catch (error) { console.error('Could not resolve scan root:', key, error); }
+  }
+  return [...roots];
+}
+
 async function readMusicFolder(_event, known = []) {
   const out = [];
+  const seen = new Set();
   const skip = new Set(Array.isArray(known) ? known : []);
-  const walk = async dir => {
+  const walk = async (dir, depth = 0) => {
+    if (depth > 4) return;
     let entries;
     try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); }
     catch (error) { console.error('Could not read folder:', dir, error); return; }
     for (const entry of entries) {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) { await walk(full); continue; }
+      if (entry.isDirectory()) { await walk(full, depth + 1); continue; }
       if (!AUDIO.test(entry.name)) continue;
       try {
         const st = await fs.promises.stat(full);
-        const key = full.toLowerCase() + '|' + st.size;
+        const pathKey = full.toLowerCase();
+        if (seen.has(pathKey)) continue;
+        seen.add(pathKey);
+        const key = pathKey + '|' + st.size;
         if (skip.has(key)) continue;
         out.push({
           name: entry.name,
@@ -61,16 +74,19 @@ async function readMusicFolder(_event, known = []) {
       } catch (error) { console.error('Could not read audio file:', full, error); }
     }
   };
-  await walk(app.getPath('music'));
+  for (const root of scanRoots()) await walk(root);
   return out;
 }
 
 ipcMain.handle('nova:music-folder', readMusicFolder);
 ipcMain.handle('nova:delete-file', async (_event, filePath) => {
   if (typeof filePath !== 'string' || !filePath) return { ok: false, error: 'bad-path' };
-  const music = path.resolve(app.getPath('music'));
   const full = path.resolve(filePath);
-  const inside = full.toLowerCase().startsWith(music.toLowerCase() + path.sep) || full.toLowerCase() === music.toLowerCase();
+  const lower = full.toLowerCase();
+  const inside = scanRoots().some(root => {
+    const r = root.toLowerCase();
+    return lower === r || lower.startsWith(r + path.sep);
+  });
   if (!inside) return { ok: false, error: 'outside-music' };
   if (!AUDIO.test(full)) return { ok: false, error: 'not-audio' };
   try { await fs.promises.unlink(full); return { ok: true }; }
