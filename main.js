@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -25,6 +25,7 @@ function sendFiles() {
     try {
       files.push({
         name: path.basename(file),
+        path: file,
         type: TYPES[path.extname(file).toLowerCase()] || 'audio/mpeg',
         buffer: fs.readFileSync(file)
       });
@@ -35,6 +36,46 @@ function sendFiles() {
   pending = [];
   if (files.length) win.webContents.send('nova:open-files', files);
 }
+
+async function readMusicFolder(_event, known = []) {
+  const out = [];
+  const skip = new Set(Array.isArray(known) ? known : []);
+  const walk = async dir => {
+    let entries;
+    try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); }
+    catch (error) { console.error('Could not read folder:', dir, error); return; }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { await walk(full); continue; }
+      if (!AUDIO.test(entry.name)) continue;
+      try {
+        const st = await fs.promises.stat(full);
+        const key = full.toLowerCase() + '|' + st.size;
+        if (skip.has(key)) continue;
+        out.push({
+          name: entry.name,
+          path: full,
+          type: TYPES[path.extname(entry.name).toLowerCase()] || 'audio/mpeg',
+          buffer: await fs.promises.readFile(full)
+        });
+      } catch (error) { console.error('Could not read audio file:', full, error); }
+    }
+  };
+  await walk(app.getPath('music'));
+  return out;
+}
+
+ipcMain.handle('nova:music-folder', readMusicFolder);
+ipcMain.handle('nova:delete-file', async (_event, filePath) => {
+  if (typeof filePath !== 'string' || !filePath) return { ok: false, error: 'bad-path' };
+  const music = path.resolve(app.getPath('music'));
+  const full = path.resolve(filePath);
+  const inside = full.toLowerCase().startsWith(music.toLowerCase() + path.sep) || full.toLowerCase() === music.toLowerCase();
+  if (!inside) return { ok: false, error: 'outside-music' };
+  if (!AUDIO.test(full)) return { ok: false, error: 'not-audio' };
+  try { await fs.promises.unlink(full); return { ok: true }; }
+  catch (error) { console.error('Could not delete audio file:', full, error); return { ok: false, error: error.code || 'delete-failed' }; }
+});
 
 function createWindow() {
   win = new BrowserWindow({

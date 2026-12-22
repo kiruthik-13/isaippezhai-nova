@@ -68,11 +68,14 @@ body.playing .cover,body.playing .cover span{animation-play-state:running}
 #eqc{width:100%;height:auto;aspect-ratio:8/3;background:rgba(0,0,0,.28);border-radius:16px;touch-action:none;cursor:ns-resize}
 #q{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
 #list{list-style:none;margin:8px 0 0;padding:0}
-#list li{display:grid;grid-template-columns:40px 1fr 48px 34px;gap:8px;align-items:center;padding:7px;border-radius:12px;cursor:pointer}
+#list li{display:grid;grid-template-columns:40px 1fr auto auto;gap:8px;align-items:center;padding:7px;border-radius:12px;cursor:pointer}
 #list li:hover{background:var(--gl)}#list li.cur{background:color-mix(in srgb,var(--ac) 22%,transparent)}
 .mc{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,hsl(var(--c) 75% 55%),hsl(calc(var(--c) + 50) 75% 38%))}
-#list .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .d{font-size:12px;color:var(--mute)}
-#list .fv{border:0;background:none;padding:0;min-height:0;font-size:18px;color:var(--mute)}#list .fv.y{color:#ff557a}
+#list .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .d{font-size:12px;color:var(--mute);text-align:right;min-width:42px}
+#list .act{display:flex;gap:2px;align-items:center}
+#list .ic{border:0;background:none;padding:4px 6px;min-height:0;font-size:16px;color:var(--mute);line-height:1;border-radius:8px}
+#list .ic:hover{background:var(--gl);color:var(--txt)}
+#list .ic.y{color:#ff557a}#list .ic.del:hover{color:#ff6b7a;background:rgba(255,107,122,.12)}
 .empty{border:2px dashed var(--ln);border-radius:16px;padding:28px 10px;text-align:center;color:var(--mute);margin-top:10px}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ac);color:#07080d;padding:8px 16px;border-radius:20px;z-index:9;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
@@ -110,7 +113,7 @@ body[data-size=s] .orbwrap{width:120px}body[data-size=s] .meta{text-align:left}b
      <g fill="url(#ngrad)"><rect class="eqbar" x="16" y="41" width="3" height="7" rx="1.5"/><rect class="eqbar" x="22" y="37" width="3" height="11" rx="1.5"/><rect class="eqbar" x="28" y="43" width="3" height="5" rx="1.5"/><rect class="eqbar" x="34" y="35" width="3" height="13" rx="1.5"/><rect class="eqbar" x="40" y="39" width="3" height="9" rx="1.5"/></g>
      <path d="M28 16h4v25.5a7.5 7.5 0 1 1-4-6.7V21.5l14-3.2v6.4l-10 2.3V16z" fill="url(#ngrad)" filter="url(#nglow)"/>
      <path class="nova-star" d="M50 5l2.2 6.8L59 14l-6.8 2.2L50 23l-2.2-6.8L41 14l6.8-2.2z" fill="#00f0ff" filter="url(#nglow)"/>
-    </svg><span class="wm">இசைப்பேழை நோவா</span></div><div class="tb"><button id="sz">▣ பெரிய</button><button id="fs" aria-label="முழுத்திரை">⛶</button><button id="fab" aria-label="மெனு">☰</button></div></div>
+    </svg><span class="wm">இசைப்பேழை நோவா</span></div><div class="tb"><button id="music" aria-label="இசை கோப்புறை" title="Add Music folder">♫</button><button id="sz">▣ பெரிய</button><button id="fs" aria-label="முழுத்திரை">⛶</button><button id="fab" aria-label="மெனு">☰</button></div></div>
   <div class="orbwrap" id="ow"><canvas id="orb" width="720" height="720"></canvas><div class="cover" id="cov"><span id="cl">♪</span></div></div>
   <div class="meta"><div id="ttl">பாடலைச் சேர்க்கவும்</div><div id="sub">கோப்புகளை இழுத்து விடவும் · ☰ அழுத்தவும்</div></div>
   <div class="wfbox"><canvas id="wf" width="1000" height="56"></canvas><div class="tm"><span id="cur">0:00</span><span id="dur">0:00</span></div></div>
@@ -169,11 +172,12 @@ const openDB=()=>dbP||(dbP=new Promise((ok,no)=>{const q=indexedDB.open("nova-fi
 const txDone=tx=>new Promise((ok,no)=>{tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});
 async function putFile(r){try{const d=await openDB(),tx=d.transaction("files","readwrite");tx.objectStore("files").put(r);await txDone(tx)}catch(e){console.warn("save file",e)}}
 async function getAllFiles(){const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction("files","readonly").objectStore("files").getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
-const saveLibrary=()=>{S.lib=tracks.map(t=>({id:t.id,name:t.name,fav:!!t.fav,d:t.d||0,type:t.f.type,size:t.f.size,lastModified:t.f.lastModified}));save()};
+async function deleteFileRec(id){try{const d=await openDB(),tx=d.transaction("files","readwrite");tx.objectStore("files").delete(id);await txDone(tx)}catch(e){console.warn("delete file",e)}}
+const saveLibrary=()=>{S.lib=tracks.map(t=>({id:t.id,name:t.name,fav:!!t.fav,d:t.d||0,type:t.f.type,size:t.f.size,lastModified:t.f.lastModified,path:t.path||""}));save()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 async function restoreLibrary(){try{
  const recs=await getAllFiles(),byId=new Map(recs.map(r=>[r.id,r]));
- tracks=(S.lib||[]).filter(m=>byId.has(m.id)).map(m=>{const f=byId.get(m.id).f;return{id:m.id,f,name:m.name,fav:!!m.fav,d:m.d||0,url:URL.createObjectURL(f)}});
+ tracks=(S.lib||[]).filter(m=>byId.has(m.id)).map(m=>{const f=byId.get(m.id).f; if(m.path) try{f.path=m.path}catch(e){}; return{id:m.id,f,name:m.name,fav:!!m.fav,d:m.d||0,path:m.path||"",url:URL.createObjectURL(f)}});
  if(S.sort=="n")tracks.sort((a,b)=>a.name.localeCompare(b.name,"ta"));
  if(S.sort=="d")tracks.sort((a,b)=>(a.d||0)-(b.d||0));
  render();
@@ -247,14 +251,70 @@ $("smart").onclick=async()=>{if(!an||au.paused){toast("பாடலை இயக
 
 // library
 function row(t,i){const li=document.createElement("li");if(i==idx)li.className="cur";
- li.innerHTML=`<div class="mc" style="--c:${hue(t.name)}"></div><div class="t"></div><div class="d">${t.d?fmt(t.d):""}</div><button class="fv${t.fav?" y":""}" aria-label="பிடித்தது">${t.fav?"♥":"♡"}</button>`;
+ li.innerHTML=`<div class="mc" style="--c:${hue(t.name)}"></div><div class="t"></div><div class="d">${t.d?fmt(t.d):""}</div><div class="act"><button class="ic fv${t.fav?" y":""}" aria-label="பிடித்தது" title="பிடித்தது">${t.fav?"♥":"♡"}</button><button class="ic rm" aria-label="பட்டியலில் இருந்து நீக்கு" title="பட்டியலில் இருந்து நீக்கு">✕</button>${window.novaDesktop&&t.path?'<button class="ic del" aria-label="கோப்பை நீக்கு" title="கணினியில் இருந்து நீக்கு">🗑</button>':""}</div>`;
  li.children[0].textContent=[...t.name][0]||"♪";li.children[1].textContent=t.name;li.onclick=()=>{load(i,true);if(innerWidth<=820)$("panel").classList.remove("open")};
- li.children[3].onclick=e=>{e.stopPropagation();t.fav=!t.fav;saveLibrary();render()};return li}
+ const act=li.children[3];
+ act.children[0].onclick=e=>{e.stopPropagation();t.fav=!t.fav;saveLibrary();render()};
+ act.children[1].onclick=e=>{e.stopPropagation();removeTrack(t.id,false)};
+ if(act.children[2]) act.children[2].onclick=e=>{e.stopPropagation();removeTrack(t.id,true)};
+ return li}
 function render(){const q=$("q").value.trim().toLowerCase(),ul=$("list");ul.innerHTML="";
  tracks.forEach((t,i)=>{if(q&&!t.name.toLowerCase().includes(q))return;if(favo&&!t.fav)return;ul.appendChild(row(t,i))});$("drop").style.display=tracks.length?"none":"block"}
-async function add(fs){const files=[...fs].filter(f=>f.type.startsWith("audio")||/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(f.name));for(const f of files){const r={id:uid(),f,name:f.name.replace(/\.[^.]+$/,""),fav:false,d:0};tracks.push({...r,url:URL.createObjectURL(f)});await putFile(r)}saveLibrary();render();if(idx<0&&tracks.length)load(0,false)}
+async function add(fs,opts={}){
+ const files=[...fs].filter(f=>f.type.startsWith("audio")||/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(f.name));
+ const seen=new Set(tracks.map(t=>t.path?(t.path.toLowerCase()+"|"+((t.f&&t.f.size)||0)):((t.f&&t.f.name||t.name)+"|"+((t.f&&t.f.size)||0))));
+ let n=0;
+ for(const f of files){
+  const k=f.path?(f.path.toLowerCase()+"|"+f.size):(f.name+"|"+f.size); if(seen.has(k)) continue; seen.add(k);
+  const r={id:uid(),f,name:f.name.replace(/\.[^.]+$/,""),fav:false,d:0,path:f.path||""};
+  tracks.push({...r,url:URL.createObjectURL(f)});await putFile(r);n++;
+ }
+ if(n) saveLibrary();
+ render();
+ if(idx<0&&tracks.length) load(0,false);
+ return n;
+}
 $("addf").onclick=()=>$("file").click();$("addd").onclick=()=>$("dir").click();$("file").onchange=e=>add(e.target.files);$("dir").onchange=e=>add(e.target.files);
+const fromDesktop=files=>files.map(x=>{const raw=x.buffer instanceof Uint8Array?x.buffer:new Uint8Array((x.buffer&&x.buffer.data)||[]);const f=new File([raw],x.name,{type:x.type}); if(x.path) f.path=x.path; return f});
+async function loadMusicFolder(opts={}){
+ if(!(window.novaDesktop&&novaDesktop.openMusicFolder)){ if(!opts.silent)$("dir").click(); return 0; }
+ if(!opts.silent) toast("இசை கோப்புறை ஏற்றப்படுகிறது…");
+ try{
+  const known=tracks.map(t=>t.path?(t.path.toLowerCase()+"|"+((t.f&&t.f.size)||0)):(((t.f&&t.f.name)||"")+"|"+((t.f&&t.f.size)||0)));
+  const files=await novaDesktop.openMusicFolder(known);
+  if(!files.length){ if(!opts.silent) toast("புதிய பாடல்கள் இல்லை"); return 0; }
+  const n=await add(fromDesktop(files),opts);
+  if(!opts.silent) toast(n?`இசை கோப்புறை சேர்க்கப்பட்டது (${n})`:"புதிய பாடல்கள் இல்லை");
+  return n;
+ }catch(e){ console.error(e); if(!opts.silent) toast("கோப்புறை திறக்க முடியவில்லை"); return 0; }
+}
+$("music").onclick=()=>loadMusicFolder();
 $("q").oninput=render;$("favo").onclick=e=>{favo=!favo;S.favo=favo;e.target.classList.toggle("on",favo);save();render()};
+async function removeTrack(id,deleteFile){
+ const i=tracks.findIndex(t=>t.id===id); if(i<0) return;
+ const t=tracks[i];
+ if(deleteFile){
+  if(!(window.novaDesktop&&novaDesktop.deleteFile&&t.path)){ toast("கோப்பை நீக்க முடியவில்லை"); return; }
+  if(!confirm(`"${t.name}" கோப்பை கணினியில் இருந்து நீக்கவா?`)) return;
+  const res=await novaDesktop.deleteFile(t.path);
+  if(!res||!res.ok){ toast(res&&res.error==="outside-music"?"இசை கோப்புறையில் உள்ள கோப்புகளை மட்டும் நீக்கலாம்":"கோப்பு நீக்கப்படவில்லை"); return; }
+ }
+ const wasCur=i===idx, wasPlaying=!au.paused;
+ tracks.splice(i,1);
+ try{URL.revokeObjectURL(t.url)}catch(e){}
+ await deleteFileRec(t.id);
+ if(!tracks.length){
+  idx=-1; S.idx=-1; S.pos=0; au.pause(); au.removeAttribute("src"); au.load(); restoringPos=0;
+  $("ttl").textContent="இசையைத் தேர்ந்தெடுக்கவும்"; $("sub").textContent="கோப்பை இழுக்கவும் அல்லது தேர்வு செய்யவும்";
+  $("cl").textContent="♪"; $("pr").textContent="0:00"; $("dr").textContent="0:00"; $("seek").value=0; peaks=null; drawWF();
+  saveLibrary(); render(); toast(deleteFile?"கோப்பு நீக்கப்பட்டது":"பட்டியலில் இருந்து நீக்கப்பட்டது"); return;
+ }
+ if(wasCur){
+  const ni=Math.min(i,tracks.length-1);
+  idx=-1; load(ni,wasPlaying);
+ } else if(i<idx){ idx--; S.idx=idx; }
+ saveLibrary(); render(); toast(deleteFile?"கோப்பு நீக்கப்பட்டது":"பட்டியலில் இருந்து நீக்கப்பட்டது");
+}
 function sortTracks(){const c=tracks[idx];if(S.sort=="n")tracks.sort((a,b)=>a.name.localeCompare(b.name,"ta"));if(S.sort=="d")tracks.sort((a,b)=>(a.d||0)-(b.d||0));idx=c?tracks.indexOf(c):-1;S.idx=idx;saveLibrary();render()}
 $("sort").onchange=e=>{S.sort=e.target.value;sortTracks()};
 document.body.ondragover=e=>e.preventDefault();document.body.ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)};
@@ -332,8 +392,8 @@ $("conv").onclick=async()=>{const m=$("msg"),p=$("prog");if(idx<0){m.textContent
   if($("apEq").checked){const lb=off.createBiquadFilter();lb.type="lowshelf";lb.frequency.value=90;lb.gain.value=S.bass;n.connect(lb);n=lb;F.forEach((f,i)=>{const b=off.createBiquadFilter();b.type="peaking";b.frequency.value=f;b.Q.value=1.2;b.gain.value=S.g[i];n.connect(b);n=b});const hb=off.createBiquadFilter();hb.type="highshelf";hb.frequency.value=9000;hb.gain.value=S.cla;n.connect(hb);n=hb}
   n.connect(off.destination);sc.start();const blob=wav(await off.startRendering()),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=t.name+".wav";a.click();
   p.hidden=true;m.textContent="முடிந்தது: "+t.name+".wav"}catch(e){p.hidden=true;m.textContent="மாற்ற முடியவில்லை."}};
-setSize(S.size);drawEQ();restoreLibrary();addEventListener("pagehide",saveNow);addEventListener("visibilitychange",()=>{if(document.hidden)saveNow()});
-if(window.novaDesktop)novaDesktop.onOpenFiles(files=>add(files.map(x=>{const raw=x.buffer instanceof Uint8Array?x.buffer:new Uint8Array((x.buffer&&x.buffer.data)||[]);return new File([raw],x.name,{type:x.type})})));
+setSize(S.size);drawEQ();(async()=>{await restoreLibrary(); if(window.novaDesktop) await loadMusicFolder({silent:true});})();addEventListener("pagehide",saveNow);addEventListener("visibilitychange",()=>{if(document.hidden)saveNow()});
+if(window.novaDesktop)novaDesktop.onOpenFiles(files=>add(fromDesktop(files)));
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>
 </body>
