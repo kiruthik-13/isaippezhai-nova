@@ -39,3 +39,7 @@ https://kiruthik-13.github.io/isaippezhai-nova/
 ## Auto save
 
 The player saves settings automatically in your browser (EQ, bass, clarity, reverb, level, playback speed, visuals, size, volume, shuffle/repeat). Playlist audio files are not stored in localStorage/IndexedDB.
+
+## Mobile sizing
+
+Nova adapts to CSS viewport widths from 320 px (compact phones) through 450 px (large phones), and uses a two-column layout on unfolded foldables and small tablets (626–884 px). It uses `dvh` viewport units and `env(safe-area-inset-*)` padding for notches and home indicators, with at least 44–48 px touch targets. Icons are supplied as SVG plus 180/192/384/512 px PNGs for high-density screens.
