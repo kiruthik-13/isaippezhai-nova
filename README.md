@@ -33,7 +33,7 @@ https://kiruthik-13.github.io/isaippezhai-nova/
 - After loading, Nova shows a message like `Added 24 songs` (or `No supported music found in this folder`).
 - Drag and drop audio files/folders onto the player also works.
 
-**Note:** Browsers cannot scan local folders automatically for security reasons. You must choose a folder using the Load Folder picker. The playlist lasts for the current session; audio files are not saved in browser storage/localStorage.
+**Note:** For privacy and security, browsers can’t scan your device automatically. Use **Add Music** to pick songs, or **Load Folder** to choose a folder (folder selection support depends on your browser/device). The playlist lasts for the current session; audio files are not saved in browser storage/localStorage.
 
 ## Auto save
 
