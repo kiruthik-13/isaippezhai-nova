@@ -12,6 +12,7 @@ module.exports = async context => {
 
   const rcedit = path.join(__dirname, 'tools', 'rcedit-x64.exe');
   const icon = path.join(__dirname, 'icon.ico');
+  const version = require('./package.json').version + '.0';
 
   execFileSync(rcedit, [
     exe,
@@ -19,8 +20,8 @@ module.exports = async context => {
     '--set-version-string', 'ProductName', 'Isaippezhai Nova',
     '--set-version-string', 'InternalName', 'Isaippezhai Nova',
     '--set-version-string', 'OriginalFilename', 'Isaippezhai Nova.exe',
-    '--set-file-version', '1.1.0.0',
-    '--set-product-version', '1.1.0.0',
+    '--set-file-version', version,
+    '--set-product-version', version,
     '--set-icon', icon
   ], { stdio: 'inherit' });
 };
