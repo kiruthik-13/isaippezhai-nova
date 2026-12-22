@@ -108,7 +108,7 @@ function createWindow() {
     }
   });
   Menu.setApplicationMenu(null);
-  win.loadFile('index.html');
+  win.loadFile('desktop.html');
   win.webContents.once('did-finish-load', () => setTimeout(sendFiles, 150));
   win.on('closed', () => { win = null; });
 }

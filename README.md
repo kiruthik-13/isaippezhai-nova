@@ -25,7 +25,7 @@ Open the live site on your phone and choose **Install app** / **Add to Home scre
 
 https://kiruthik-13.github.io/isaippezhai-nova/
 
-Phones automatically open the dedicated mobile player (`mobile.html`) with four tabs: **இசை / வரிசை / ஒலி / கருவிகள்**. Desktop browsers and the Windows app keep the full player (`index.html`).
+Phones automatically open the dedicated mobile player (`mobile.html`) with four tabs: **இசை / வரிசை / ஒலி / கருவிகள்**. Desktop browsers and the Windows app use the desktop player (`desktop.html`).
 
 ## Load music
 

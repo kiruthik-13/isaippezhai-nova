@@ -1,5 +1,5 @@
-const CACHE = 'nova-app-v11';
-const ASSETS = ['./', './index.html', './mobile.html', './manifest.webmanifest', './favicon.svg', './icon-180.png', './icon-192.png', './icon-384.png', './icon-512.png'];
+const CACHE = 'nova-app-v12';
+const ASSETS = ['./', './index.html', './mobile.html', './desktop.html', './manifest.webmanifest', './favicon.svg', './icon-180.png', './icon-192.png', './icon-384.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

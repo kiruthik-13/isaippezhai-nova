@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#07080D">
+<title>இசைப்பேழை நோவா — Desktop Player</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Mukta+Malar:wght@400;500;600;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>
+:root{--bg:#07080d;--low:#0e1019;--surface:#141622;--high:#1b1e2e;--line:#282b3f;--outline:#76798f;--ink:#f3f4fa;--mute:#b4b6c8;--primary:#d2bbff;--pcontainer:#7c3aed;--onprimary:#3f008e;--secondary:#ffb0cd;--tertiary:#ffb95f;--magenta:#ec4899;--violet:#8b5cf6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--ink);font-family:"Mukta Malar",system-ui,sans-serif;overflow:hidden}
+.material-symbols-outlined{font-family:"Material Symbols Outlined";font-weight:normal;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:"liga";-webkit-font-smoothing:antialiased;vertical-align:middle}
+.mono{font-family:"Source Code Pro",monospace;font-variant-numeric:tabular-nums}
+.app{width:100%;height:100dvh;display:flex;flex-direction:row;overflow:hidden;background:radial-gradient(circle at 50% 38%,rgba(124,58,237,.20) 0%,rgba(236,72,153,.09) 35%,rgba(7,8,13,0) 68%),radial-gradient(circle at 18% 82%,rgba(236,72,153,.12) 0%,rgba(7,8,13,0) 50%)}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+header{width:100%;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand-mark{width:40px;height:40px;border-radius:8px;background:var(--high);border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--primary)}
+.brand-name{font-size:20px;font-weight:700;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:active{transform:scale(.98)}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.center{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:16px 32px;max-width:900px;width:100%;margin:0 auto}
+.disc{width:224px;height:224px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(from 0deg,#6366f1,#a855f7,#ec4899,#f59e0b,#eab308,#6366f1);box-shadow:0 0 44px rgba(168,85,247,.30),inset 0 0 28px rgba(7,8,13,.35)}
+.disc.spin{animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.disc.spin{animation:none}}
+.disc-hole{width:56px;height:56px;border-radius:50%;background:rgba(14,16,25,.35);display:grid;place-items:center}
+#spectrum{width:100%;max-width:420px;height:48px;display:block}
+.meta{width:100%;text-align:center;display:flex;flex-direction:column;gap:4px}
+#title{font-size:36px;line-height:44px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#subtitle{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wave-wrap{width:100%;max-width:640px;display:flex;flex-direction:column;gap:4px}
+#wave{width:100%;height:32px;display:flex;align-items:center;justify-content:space-between;gap:3px}
+#wave span{width:3px;flex:1;border-radius:9999px;background:var(--line);max-height:100%}
+#wave span.on{background:linear-gradient(180deg,var(--magenta),var(--primary))}
+.times{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.transport{width:100%;max-width:640px;display:flex;align-items:center;justify-content:center;gap:24px}
+.controls{display:flex;align-items:center;gap:12px}
+.tbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.tbtn.on{color:var(--primary);border-color:var(--primary)}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:linear-gradient(135deg,#ec4899,#8b5cf6);box-shadow:0 0 32px rgba(236,72,153,.45);color:#fff;display:grid;place-items:center;cursor:pointer}
+.volume{width:144px;display:flex;align-items:center;gap:8px;color:var(--mute)}
+input[type=range]{accent-color:var(--violet);height:24px;flex:1;min-width:0}
+.accent{width:100%;height:28px;overflow:hidden;pointer-events:none}
+aside{width:384px;flex:none;border-left:1px solid var(--line);background:var(--low);padding:20px;display:flex;flex-direction:column;gap:16px;min-height:0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:9999px;border:1px solid var(--line);background:var(--surface)}
+.tab{min-height:44px;border:0;border-radius:9999px;background:transparent;color:var(--mute);font-weight:600;font-size:14px;cursor:pointer}
+.tab.on{background:var(--pcontainer);color:#fff}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.actions{display:flex;align-items:center;gap:8px}
+.actions .btn{flex:1;padding:0 10px;font-size:12px}
+select,input[type=search]{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 14px;font:inherit;font-size:13px}
+select{width:100%}
+.search{position:relative;width:100%}
+.search .material-symbols-outlined{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--outline);pointer-events:none}
+.search input{width:100%;padding-left:40px;border-radius:12px}
+#dropcard{flex:1;min-height:160px;border-radius:12px;border:1px dashed var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:20px;cursor:pointer;color:var(--mute)}
+#dropcard h3{font-size:16px;margin:0;color:var(--ink)}
+#dropcard p{font-size:12px;margin:0}
+#qlist{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0}
+#qlist li{display:grid;grid-template-columns:36px 1fr auto auto;gap:8px;align-items:center;padding:8px;border-radius:10px;cursor:pointer}
+#qlist li.cur{background:rgba(124,58,237,.22)}
+.mcover{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,var(--violet),var(--magenta));color:#fff}
+.qname{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qmeta{font-size:11px;color:var(--mute)}
+.qact{display:flex;gap:2px}
+.qbtn{min-width:36px;min-height:36px;border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer;border-radius:8px}
+.qbtn.fav{color:var(--magenta)}
+.card{border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h3{font-size:16px;margin:0}
+.card p{font-size:12px;color:var(--mute);margin:0}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eqrow{display:flex;align-items:center;gap:10px}
+.eqrow label{width:52px;font-size:12px;color:var(--mute)}
+.eqrow output{width:48px;text-align:right;font-size:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:44px;border-radius:9999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--pcontainer);border-color:var(--pcontainer);color:#fff}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--primary);color:var(--onprimary);padding:8px 16px;border-radius:9999px;font-size:13px;font-weight:600;z-index:10;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80vw;text-align:center}
+#toast.on{opacity:1}
+body.compact .disc{width:150px;height:150px}body.compact .disc-hole{width:40px;height:40px}body.compact #title{font-size:28px}body.compact aside{width:330px}
+@media(max-width:900px){.app{flex-direction:column}aside{width:100%;height:45dvh;border-left:0;border-top:1px solid var(--line)}.stage{min-height:55dvh}.center{gap:12px;padding:8px 16px}#title{font-size:26px}.transport{gap:10px}.volume{width:100px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="stage">
+  <header>
+   <div class="brand"><div class="brand-mark"><span class="material-symbols-outlined">music_note</span></div><span class="brand-name">இசைப்பேழை நோவா</span></div>
+   <div class="hdr-actions">
+    <button id="visBtn" class="icon-btn" aria-label="Visualizer mode"><span class="material-symbols-outlined">graphic_eq</span></button>
+    <button id="sizeBtn" class="btn"><span class="material-symbols-outlined">picture_in_picture_alt</span>பெரிய</button>
+    <button id="fsBtn" class="icon-btn" aria-label="Fullscreen"><span class="material-symbols-outlined">fullscreen</span></button>
+   </div>
+  </header>
+  <main class="center">
+   <div id="disc" class="disc"><div class="disc-hole"><span class="material-symbols-outlined">music_note</span></div></div>
+   <svg id="spectrum" viewBox="0 0 420 52" aria-hidden="true"></svg>
+   <div class="meta"><h1 id="title">பாடலைச் சேர்க்கவும்</h1><p id="subtitle">கோப்புகளை இழுத்து விடவும் · வலது பலகையில் சேர்க்கவும்</p></div>
+   <div class="wave-wrap"><div id="wave" aria-label="Audio progress"></div><div class="times"><span id="cur" class="mono">0:00</span><span id="dur" class="mono">0:00</span></div></div>
+   <div class="transport">
+    <div class="controls">
+     <button id="shuf" class="tbtn" aria-label="Shuffle"><span class="material-symbols-outlined">shuffle</span></button>
+     <button id="prev" class="tbtn" aria-label="Previous"><span class="material-symbols-outlined">skip_previous</span></button>
+     <button id="play" class="play" aria-label="Play or pause"><span id="playIcon" class="material-symbols-outlined">play_arrow</span></button>
+     <button id="next" class="tbtn" aria-label="Next"><span class="material-symbols-outlined">skip_next</span></button>
+     <button id="rep" class="tbtn" aria-label="Repeat"><span class="material-symbols-outlined">repeat</span></button>
+    </div>
+    <div class="volume"><span class="material-symbols-outlined">volume_up</span><input id="vol" type="range" min="0" max="100" aria-label="Volume"></div>
+   </div>
+  </main>
+  <div class="accent" aria-hidden="true"><svg viewBox="0 0 900 28" preserveAspectRatio="none" style="width:100%;height:100%"><defs><linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="50%" stop-color="#EC4899"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient></defs><path d="M0,16 C120,4 220,24 340,14 C460,4 580,24 720,12 C800,5 860,18 900,14" fill="none" stroke="url(#waveGrad)" stroke-width="2.5" opacity=".85"/><path d="M0,21 C150,12 280,26 420,16 C560,6 710,24 900,18" fill="none" stroke="url(#waveGrad)" stroke-width="1.4" opacity=".45"/></svg></div>
+ </div>
+
+ <aside>
+  <div class="tabs" role="tablist" aria-label="Player sections">
+   <button class="tab on" id="tab-list" role="tab" aria-selected="true" aria-controls="panel-list">வரிசை</button>
+   <button class="tab" id="tab-eq" role="tab" aria-selected="false" aria-controls="panel-eq">ஒலி</button>
+   <button class="tab" id="tab-util" role="tab" aria-selected="false" aria-controls="panel-util">கருவிகள்</button>
+  </div>
+
+  <section class="panel" id="panel-list" role="tabpanel" aria-labelledby="tab-list">
+   <div class="actions">
+    <button id="addBtn" class="btn"><span class="material-symbols-outlined">add</span>Add Music</button>
+    <button id="folderBtn" class="btn"><span class="material-symbols-outlined">folder_open</span>Load Folder</button>
+    <button id="privateBtn" class="icon-btn" aria-label="Private scan" title="Private scan (local only)"><span class="material-symbols-outlined">lock</span></button>
+    <button id="favBtn" class="icon-btn" aria-label="Favorites"><span class="material-symbols-outlined">favorite</span></button>
+   </div>
+   <select id="sort" aria-label="Sort order"><option value="">சேர்த்த முறை</option><option value="n">பெயர்</option><option value="d">நீளம்</option></select>
+   <div class="search"><span class="material-symbols-outlined">search</span><input id="q" type="search" placeholder="தேடு..." aria-label="Search queue"></div>
+   <div id="dropcard" role="button" tabindex="0"><span class="material-symbols-outlined">library_music</span><h3>ஆடியோ கோப்புகளை இங்கே இழுத்து விடவும்</h3><p>Drag & drop audio files here</p></div>
+   <ul id="qlist"></ul>
+  </section>
+
+  <section class="panel" id="panel-eq" role="tabpanel" aria-labelledby="tab-eq" hidden>
+   <div class="row-between"><button id="smart" class="btn">ஸ்மார்ட் ட்யூன்</button><button id="reset" class="btn">மீட்டமை</button></div>
+   <div class="card row-between"><div><h3>3D சுழல் ஒலி</h3><p>Spatial surround stage</p></div><input id="spatial" type="checkbox" aria-label="Enable 3D surround sound"></div>
+   <div class="card"><h3>Equalizer</h3><div class="eqrow"><label>Bass</label><input id="bass" type="range" min="-12" max="12" step=".5"><output id="bassV"></output></div><div class="eqrow"><label>Mid</label><input id="mid" type="range" min="-12" max="12" step=".5"><output id="midV"></output></div><div class="eqrow"><label>Treble</label><input id="treble" type="range" min="-12" max="12" step=".5"><output id="trebleV"></output></div></div>
+  </section>
+
+  <section class="panel" id="panel-util" role="tabpanel" aria-labelledby="tab-util" hidden>
+   <div class="card"><h3>காட்சி</h3><p>Visualizer Ring & Wave</p><div class="seg"><button id="vRing" class="on">Nova Ring</button><button id="vWave">Pulse Wave</button></div></div>
+   <div class="card"><div class="row-between"><h3>WAV கன்வெர்ட்டர்</h3><span class="material-symbols-outlined">swap_horiz</span></div><p>Export active track to uncompressed WAV locally.</p><button id="conv" class="btn">மாற்று</button></div>
+   <div class="card row-between"><div><h3>தூக்க டைமர்</h3><p>Sleep timer</p></div><select id="sleep" aria-label="Sleep timer duration"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></div>
+  </section>
+ </aside>
+</div>
+
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" multiple hidden>
+<input type="file" id="dir" webkitdirectory multiple accept="audio/*" hidden>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)};
+ const desktop=!!(window.novaDesktop&&window.novaDesktop.openMusicFolder);
+ const KEY='nova-desktop-settings';
+ const S=Object.assign({vol:80,shuffle:false,repeat:false,bass:3,mid:0,treble:2,spatial:false,visual:'ring',sleep:0,sort:'',size:''},JSON.parse(localStorage.getItem(KEY)||'{}'));
+ const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+ const au=new Audio();au.preload='metadata';
+ let tracks=[],idx=-1,ac=null,srcNode=null,bassF=null,midF=null,trebleF=null,gainNode=null,analyser=null,sleepTimer=null,favo=false;
+ const fmt=s=>{if(!isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+ const uid=()=>window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random());
+
+ function sound(){
+  if(ac)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  ac=new AC();srcNode=ac.createMediaElementSource(au);
+  bassF=ac.createBiquadFilter();bassF.type='lowshelf';bassF.frequency.value=200;
+  midF=ac.createBiquadFilter();midF.type='peaking';midF.frequency.value=1000;midF.Q.value=1;
+  trebleF=ac.createBiquadFilter();trebleF.type='highshelf';trebleF.frequency.value=4000;
+  gainNode=ac.createGain();analyser=ac.createAnalyser();analyser.fftSize=128;
+  srcNode.connect(bassF);bassF.connect(midF);midF.connect(trebleF);trebleF.connect(gainNode);gainNode.connect(ac.destination);gainNode.connect(analyser);applySound();
+ }
+ function applySound(){if(!ac)return;bassF.gain.value=S.bass;midF.gain.value=S.mid;trebleF.gain.value=S.treble;gainNode.gain.value=S.vol/100}
+ const out=v=>{const n=Number(v)||0;return(n>0?'+':'')+n+'dB'};
+ $('vol').value=S.vol;$('bass').value=S.bass;$('mid').value=S.mid;$('treble').value=S.treble;
+ $('bassV').textContent=out(S.bass);$('midV').textContent=out(S.mid);$('trebleV').textContent=out(S.treble);
+ $('spatial').checked=!!S.spatial;$('sleep').value=String(S.sleep||0);$('sort').value=S.sort||'';
+ $('shuf').classList.toggle('on',!!S.shuffle);$('rep').classList.toggle('on',!!S.repeat);
+ document.body.classList.toggle('compact',S.size==='compact');
+
+ function render(){
+  const ul=$('qlist'),q=$('q').value.trim().toLowerCase();ul.innerHTML='';
+  let list=tracks.map((t,i)=>({t,i})).filter(x=>!q||x.t.name.toLowerCase().includes(q));
+  if(favo)list=list.filter(x=>x.t.fav);
+  if(S.sort==='n')list.sort((a,b)=>a.t.name.localeCompare(b.t.name,undefined,{numeric:true,sensitivity:'base'}));
+  if(S.sort==='d')list.sort((a,b)=>(a.t.d||0)-(b.t.d||0));
+  for(const {t,i} of list){
+   const li=document.createElement('li');li.className=i===idx?'cur':'';
+   const mc=document.createElement('div');mc.className='mcover';mc.textContent=(t.name||'♪').slice(0,1).toUpperCase();
+   const info=document.createElement('div');const nm=document.createElement('div');nm.className='qname';nm.textContent=t.name;const mt=document.createElement('div');mt.className='qmeta';mt.textContent=t.d?fmt(t.d):(t.file.size/1048576).toFixed(1)+' MB';info.append(nm,mt);
+   const act=document.createElement('div');act.className='qact';
+   const f=document.createElement('button');f.className='qbtn'+(t.fav?' fav':'');f.textContent=t.fav?'♥':'♡';f.title='Favorite';f.onclick=e=>{e.stopPropagation();t.fav=!t.fav;render()};
+   const x=document.createElement('button');x.className='qbtn';x.textContent='✕';x.title='Remove from playlist';x.onclick=e=>{e.stopPropagation();remove(i)};
+   act.appendChild(f);act.appendChild(x);
+   if(desktop&&t.path){const d=document.createElement('button');d.className='qbtn';d.textContent='🗑';d.title='Delete file from computer';d.onclick=e=>{e.stopPropagation();del(i)};act.appendChild(d)}
+   li.append(mc,info,act);li.onclick=()=>load(i,true);ul.appendChild(li);
+  }
+  $('dropcard').hidden=tracks.length>0;
+ }
+ function remove(i){
+  if(i<0||i>=tracks.length)return;const wasCur=i===idx,wasPlaying=!au.paused,t=tracks[i];
+  tracks.splice(i,1);try{URL.revokeObjectURL(t.url)}catch(e){}
+  if(!tracks.length){idx=-1;au.pause();au.removeAttribute('src');au.load();$('title').textContent='பாடலைச் சேர்க்கவும்';$('subtitle').textContent='கோப்புகளை இழுத்து விடவும் · வலது பலகையில் சேர்க்கவும்';render();toast('பட்டியலில் இருந்து நீக்கப்பட்டது');return}
+  if(wasCur){idx=-1;load(Math.min(i,tracks.length-1),wasPlaying)}else{if(i<idx)idx--;render()}
+  toast('பட்டியலில் இருந்து நீக்கப்பட்டது');
+ }
+ async function del(i){
+  if(!desktop||i<0||i>=tracks.length)return;const t=tracks[i];
+  if(!t.path){toast('கோப்பை நீக்க முடியவில்லை');return}
+  if(!confirm('"'+t.name+'" கோப்பை கணினியில் இருந்து நீக்கவா?'))return;
+  const r=await novaDesktop.deleteFile(t.path);
+  if(!r||!r.ok){toast(r&&r.error==='outside-music'?'இசை கோப்புறையில் உள்ள கோப்புகளை மட்டும் நீக்கலாம்':'கோப்பு நீக்கப்படவில்லை');return}
+  remove(i);toast('கோப்பு நீக்கப்பட்டது');
+ }
+ function add(files,opts={}){
+  const allow=/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i,folder=/\.(mp3|wav|ogg|m4a)$/i;
+  let picked=[...files].filter(f=>opts.folderOnly?folder.test(f.name):(f.type&&f.type.startsWith('audio/')||allow.test(f.name)));
+  if(opts.sortByName)picked.sort((a,b)=>(a.name||'').localeCompare(b.name||'',undefined,{numeric:true,sensitivity:'base'}));
+  const seen=new Set(tracks.map(t=>(t.file.name||'').toLowerCase()+'|'+t.file.size));let n=0;
+  for(const f of picked){const k=(f.name||'').toLowerCase()+'|'+f.size;if(seen.has(k))continue;seen.add(k);tracks.push({id:uid(),file:f,name:(f.name||'Track').replace(/\.[^.]+$/,''),url:URL.createObjectURL(f),fav:false,d:0,path:f.path||''});n++}
+  render();if(idx<0&&tracks.length)load(0,false);return n;
+ }
+ function load(i,play){
+  if(i<0||i>=tracks.length)return;idx=i;const t=tracks[i];sound();if(ac&&ac.state==='suspended')ac.resume();
+  au.src=t.url;$('title').textContent=t.name;$('subtitle').textContent=(t.file.name.split('.').pop()||'AUDIO').toUpperCase()+' · '+(t.file.size/1048576).toFixed(1)+' MB';
+  render();if(play)au.play().catch(()=>{});
+ }
+ function nextTrack(auto){
+  if(!tracks.length){idx=-1;au.pause();au.removeAttribute('src');au.load();$('title').textContent='பாடலைச் சேர்க்கவும்';$('subtitle').textContent='கோப்புகளை இழுத்து விடவும் · வலது பலகையில் சேர்க்கவும்';render();return}
+  let i=idx;if(S.shuffle&&tracks.length>1){do{i=Math.floor(Math.random()*tracks.length)}while(i===idx)}else i=(idx+1)%tracks.length;
+  if(!auto&&i===idx)i=(i+1)%tracks.length;load(i,true);
+ }
+ au.onended=()=>{if(S.repeat){au.currentTime=0;au.play().catch(()=>{})}else nextTrack(true)};
+ au.onloadedmetadata=()=>{if(idx>=0&&tracks[idx]){tracks[idx].d=au.duration;render()}$('dur').textContent=fmt(au.duration)};
+ au.ontimeupdate=()=>{$('cur').textContent=fmt(au.currentTime);const p=au.duration?au.currentTime/au.duration:0,bars=$('wave').children;for(let i=0;i<bars.length;i++)bars[i].classList.toggle('on',i/bars.length<p)};
+
+ for(let j=0;j<72;j++){const b=document.createElement('span');b.style.height=(5+Math.round(Math.abs(Math.sin(j*.45))*16))+'px';$('wave').appendChild(b)}
+ const spec=[];
+ for(let i=0;i<52;i++){
+  const t=i/51,env=.35+.65*Math.sin(t*Math.PI),mod=.45+.55*Math.abs(Math.sin(i*.72)),h=4+env*mod*19,x=i*(420/52)+4;
+  const r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.setAttribute('x',x.toFixed(2));r.setAttribute('y',(26-h).toFixed(2));r.setAttribute('width','4.4');r.setAttribute('height',(h*2).toFixed(2));r.setAttribute('rx','2.2');r.setAttribute('fill',['#8B5CF6','#A855F7','#D946EF','#EC4899','#F97316','#EC4899','#D946EF','#A855F7','#8B5CF6'][Math.min(8,Math.floor(t*9))]);$('spectrum').appendChild(r);spec.push(r);
+ }
+ function frame(){requestAnimationFrame(frame);if(!analyser||au.paused)return;const d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);for(let i=0;i<spec.length;i++){const v=(d[Math.floor(i*d.length/spec.length)]||0)/255;spec[i].setAttribute('height',(8+v*40).toFixed(1));spec[i].setAttribute('y',(26-(4+v*20)).toFixed(1))}}
+ requestAnimationFrame(frame);
+
+ $('play').onclick=()=>{if(idx<0){toast('முதலில் பாடல்களைச் சேர்க்கவும்');return}sound();if(ac&&ac.state==='suspended')ac.resume();if(au.paused){au.play().catch(()=>{});$('disc').classList.add('spin');$('playIcon').textContent='pause'}else{au.pause();$('disc').classList.remove('spin');$('playIcon').textContent='play_arrow'}};
+ au.onplay=()=>{$('disc').classList.add('spin');$('playIcon').textContent='pause'};au.onpause=()=>{$('disc').classList.remove('spin');$('playIcon').textContent='play_arrow'};
+ $('prev').onclick=()=>{if(idx>0)load(idx-1,true);else if(tracks.length)load(tracks.length-1,true)};
+ $('next').onclick=()=>nextTrack(false);
+ $('shuf').onclick=()=>{S.shuffle=!S.shuffle;$('shuf').classList.toggle('on',S.shuffle);save()};
+ $('rep').onclick=()=>{S.repeat=!S.repeat;$('rep').classList.toggle('on',S.repeat);save()};
+ $('vol').oninput=e=>{S.vol=+e.target.value;applySound();save()};
+
+ const fromDesktop=files=>files.map(x=>{const raw=x.buffer instanceof Uint8Array?x.buffer:new Uint8Array((x.buffer&&x.buffer.data)||[]);const f=new File([raw],x.name,{type:x.type});if(x.path)f.path=x.path;return f});
+ async function privateScan(silent){
+  if(!desktop){toast('கோப்புறை தேர்வு செய்யவும்');$('dir').click();return 0}
+  try{
+   const known=tracks.map(t=>t.path?t.path.toLowerCase()+'|'+t.file.size:t.file.name.toLowerCase()+'|'+t.file.size);
+   const files=await novaDesktop.openMusicFolder(known);
+   const n=add(fromDesktop(files),{sortByName:true,folderOnly:true});
+   if(!silent)toast(n?'Private scan complete: Added '+n+' song'+(n===1?'':'s'):'Private scan complete: no new songs');
+   return n;
+  }catch(e){if(!silent)toast('கோப்புறை திறக்க முடியவில்லை');return 0}
+ }
+ $('addBtn').onclick=()=>$('file').click();
+ $('folderBtn').onclick=()=>$('dir').click();
+ $('privateBtn').onclick=()=>privateScan(false);
+ $('dropcard').onclick=()=>$('file').click();
+ $('file').onchange=e=>{const n=add(e.target.files);e.target.value='';if(n)toast('Added '+n+' song'+(n===1?'':'s'))};
+ $('dir').onchange=e=>{const n=add(e.target.files,{sortByName:true,folderOnly:true});e.target.value='';toast(n?'Added '+n+' song'+(n===1?'':'s'):'No supported music found in this folder')};
+ document.body.ondragover=e=>e.preventDefault();document.body.ondrop=e=>{e.preventDefault();add(e.dataTransfer.files,{sortByName:true,folderOnly:true})};
+ if(desktop)novaDesktop.onOpenFiles(files=>add(fromDesktop(files)));
+
+ $('q').oninput=render;$('sort').onchange=e=>{S.sort=e.target.value;save();render()};
+ $('favBtn').onclick=()=>{favo=!favo;$('favBtn').style.color=favo?'var(--magenta)':'';render()};
+ const eq=(id,key,outId)=>$(id).oninput=e=>{S[key]=+e.target.value;$(outId).textContent=out(S[key]);applySound();save()};
+ eq('bass','bass','bassV');eq('mid','mid','midV');eq('treble','treble','trebleV');
+ $('smart').onclick=()=>{S.bass=4;S.mid=1;S.treble=3;applySound();save();$('bass').value=4;$('mid').value=1;$('treble').value=3;$('bassV').textContent=out(4);$('midV').textContent=out(1);$('trebleV').textContent=out(3)};
+ $('reset').onclick=()=>{S.bass=0;S.mid=0;S.treble=0;applySound();save();$('bass').value=0;$('mid').value=0;$('treble').value=0;$('bassV').textContent='0dB';$('midV').textContent='0dB';$('trebleV').textContent='0dB'};
+ $('spatial').onchange=e=>{S.spatial=e.target.checked;save()};
+ $('vRing').onclick=()=>{S.visual='ring';save();$('vRing').classList.add('on');$('vWave').classList.remove('on')};
+ $('vWave').onclick=()=>{S.visual='wave';save();$('vWave').classList.add('on');$('vRing').classList.remove('on')};
+ $('visBtn').onclick=()=>{S.visual=S.visual==='ring'?'wave':'ring';save();$('vRing').classList.toggle('on',S.visual==='ring');$('vWave').classList.toggle('on',S.visual==='wave')};
+ $('sizeBtn').onclick=()=>{S.size=S.size==='compact'?'':'compact';save();document.body.classList.toggle('compact',S.size==='compact')};
+ $('fsBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen&&document.exitFullscreen()};
+ $('sleep').onchange=e=>{clearTimeout(sleepTimer);S.sleep=+e.target.value;save();if(S.sleep>0)sleepTimer=setTimeout(()=>{au.pause();toast('தூக்க டைமர் முடிந்தது')},S.sleep*60000)};
+
+ function wavBlob(buf){const len=buf.length,ch=buf.numberOfChannels,sr=buf.sampleRate,ab=new ArrayBuffer(44+len*ch*2),v=new DataView(ab),s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};s(0,'RIFF');v.setUint32(4,36+len*ch*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,len*ch*2,true);const D=[];for(let c=0;c<ch;c++)D.push(buf.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,D[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}return new Blob([ab],{type:'audio/wav'})}
+ $('conv').onclick=async()=>{if(idx<0){toast('முதலில் ஒரு பாடலைச் சேர்க்கவும்');return}try{toast('மாற்றப்படுகிறது…');const tmp=new (window.AudioContext||window.webkitAudioContext)();const dec=await tmp.decodeAudioData(await tracks[idx].file.arrayBuffer());tmp.close();const off=new OfflineAudioContext(dec.numberOfChannels,dec.length,dec.sampleRate),src=off.createBufferSource();src.buffer=dec;let n=src;const b=off.createBiquadFilter();b.type='lowshelf';b.frequency.value=200;b.gain.value=S.bass;n.connect(b);n=b;const m=off.createBiquadFilter();m.type='peaking';m.frequency.value=1000;m.gain.value=S.mid;n.connect(m);n=m;const t=off.createBiquadFilter();t.type='highshelf';t.frequency.value=4000;t.gain.value=S.treble;n.connect(t);n=t;n.connect(off.destination);src.start();const blob=wavBlob(await off.startRendering()),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=tracks[idx].name+'.wav';a.click();toast('முடிந்தது')}catch(e){toast('மாற்ற முடியவில்லை')}};
+
+ document.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>{document.querySelectorAll('[role=tabpanel]').forEach(p=>p.hidden=p.id!=='panel-'+t.id.replace('tab-',''));document.querySelectorAll('[role=tab]').forEach(x=>{const on=x===t;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false')})});
+ render();
+ if(desktop)setTimeout(()=>privateScan(true),500);
+ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
