@@ -276,13 +276,16 @@ async function add(fs,opts={}){
  if(idx<0&&tracks.length) load(0,false);
  return n;
 }
-$("addf").onclick=()=>$("file").click();
-$("addd").onclick=()=>$("dir").click();
-$("file").onchange=async e=>{const n=await add(e.target.files); e.target.value=""; if(n) toast("Added "+n+" song"+(n==1?"":"s"));};
-$("dir").onchange=async e=>{const n=await add(e.target.files,{sortByName:true,folderOnly:true}); e.target.value=""; toast(n?"Added "+n+" song"+(n==1?"":"s"):"No supported music found in this folder");};
+const canPickFolder=()=>"webkitdirectory" in document.createElement("input");
+const scanToast=n=>toast(n?`Private scan complete: Added ${n} song${n===1?"":"s"}`:"Private scan complete: no new songs");
+const pickFiles=(input,kind)=>{input.dataset.kind=kind;input.click()};
+$("addf").onclick=()=>{delete $("file").dataset.kind;$("file").click()};
+$("addd").onclick=()=>{if(canPickFolder())pickFiles($("dir"),"folder");else{toast("Folder picking isn't supported here; choose songs instead");pickFiles($("file"),"folder")}};
+$("file").onchange=async e=>{const kind=e.target.dataset.kind||"add";const n=await add(e.target.files);e.target.value="";delete e.target.dataset.kind;if(kind==="private")scanToast(n);else if(n)toast("Added "+n+" song"+(n==1?"":"s"))};
+$("dir").onchange=async e=>{const kind=e.target.dataset.kind||"folder";const n=await add(e.target.files,{sortByName:true,folderOnly:true});e.target.value="";delete e.target.dataset.kind;if(kind==="private")scanToast(n);else toast(n?"Added "+n+" song"+(n==1?"":"s"):"No supported music found in this folder")};
 const fromDesktop=files=>files.map(x=>{const raw=x.buffer instanceof Uint8Array?x.buffer:new Uint8Array((x.buffer&&x.buffer.data)||[]);const f=new File([raw],x.name,{type:x.type}); if(x.path) f.path=x.path; return f});
 async function loadMusicFolder(opts={}){
- if(!(window.novaDesktop&&novaDesktop.openMusicFolder)){ if(!opts.silent)$("dir").click(); return 0; }
+ if(!(window.novaDesktop&&novaDesktop.openMusicFolder)){ if(!opts.silent)$("addd").onclick(); return 0; }
  if(!opts.silent) toast("இசை கோப்புறை ஏற்றப்படுகிறது…");
  try{
   const known=tracks.map(t=>t.path?(t.path.toLowerCase()+"|"+((t.f&&t.f.size)||0)):(((t.f&&t.f.name)||"")+"|"+((t.f&&t.f.size)||0)));
@@ -317,14 +320,21 @@ async function privateScan(){
   const n=await loadMusicFolder({silent:true});
   toast(n?`Private scan complete: Added ${n} song${n===1?"":"s"}`:"Private scan complete: no new songs");return;
  }
- if(!window.showDirectoryPicker){toast("Private scan needs folder access; use Load Folder on this browser");$("dir").click();return}
+ if(!window.showDirectoryPicker){
+  if(canPickFolder()){toast("Choose a music folder — the scan stays on this device");pickFiles($("dir"),"private")}
+  else{toast("This browser can't pick folders; choose songs instead");pickFiles($("file"),"private")}
+  return;
+ }
  try{
   let h=await pDB.get("root");
   const granted=h&&h.queryPermission&&await h.queryPermission({mode:"read"})==="granted";
   if(!granted){h=await window.showDirectoryPicker({mode:"read"});if(h.requestPermission&&await h.requestPermission({mode:"read"})!=="granted"){toast("Folder access was not granted");return}await pDB.set("root",h)}
   const n=await scanHandle(h);
   toast(n?`Private scan complete: Added ${n} song${n===1?"":"s"}`:"Private scan complete: no new songs");
- }catch(e){if(e&&e.name!=="AbortError")console.error(e);toast("Private scan unavailable or cancelled")}
+ }catch(e){
+  if(e&&e.name!=="AbortError"){console.error(e);if(canPickFolder()){toast("Using the folder picker instead");pickFiles($("dir"),"private");return}}
+  toast("Private scan unavailable or cancelled");
+ }
 }
 $("scan").onclick=privateScan;
 if(window.novaDesktop&&novaDesktop.openMusicFolder)setTimeout(()=>loadMusicFolder({silent:true}),500);
