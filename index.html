@@ -123,10 +123,11 @@ body[data-size=s] .orbwrap{width:120px}body[data-size=s] .meta{text-align:left}b
  <aside class="panel" id="panel">
   <div class="tabs" id="tabs"><button class="on" data-t="p1">வரிசை</button><button data-t="p2">ஒலி</button><button data-t="p3">கருவிகள்</button></div>
   <div class="pane show" id="p1">
-   <div class="row" style="margin-top:0"><button id="addf">＋ கோப்புகள்</button><button id="addd">▤ கோப்புறை</button><button id="favo">♥</button><select id="sort" aria-label="வரிசை"><option value="">சேர்த்த முறை</option><option value="n">பெயர்</option><option value="d">நீளம்</option></select></div>
+   <div class="row" style="margin-top:0"><button id="addf">＋ Add Music</button><button id="addd">📁 Load Folder</button><button id="favo">♥</button><select id="sort" aria-label="வரிசை"><option value="">சேர்த்த முறை</option><option value="n">பெயர்</option><option value="d">நீளம்</option></select></div>
    <input id="q" placeholder="தேடு…" aria-label="தேடு" style="margin-top:10px">
-   <ul id="list"></ul><div class="empty" id="drop">ஆடியோ கோப்புகளை இங்கே இழுத்து விடவும்</div>
-   <input type="file" id="file" accept="audio/*" multiple hidden><input type="file" id="dir" webkitdirectory hidden>
+   <ul id="list"></ul><div class="empty" id="drop">ஆடியோ கோப்புகளை இங்கே இழுத்து விடவும் / Drag & drop audio files here</div>
+   <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" multiple hidden>
+   <input type="file" id="dir" webkitdirectory multiple accept="audio/*" hidden>
   </div>
   <div class="pane" id="p2">
    <canvas id="eqc" width="800" height="300" aria-label="சமநிலை வரைபடம்"></canvas>
@@ -157,7 +158,7 @@ const F=[31,62,125,250,500,1000,2000,4000,8000,16000],FL=["31","62","125","250",
 const PRE={"சமம்":[0,0,0,0,0,0,0,0,0,0],"பேஸ் அதிகம்":[7,6,4,2,0,0,0,0,0,0],"குரல் தெளிவு":[-2,-1,0,3,5,5,3,1,0,-1],"ராக்":[5,4,2,-1,-2,-1,2,4,5,5],"பாப்":[-1,2,4,4,2,0,-1,-1,-1,-1],"கிளாசிக்கல்":[4,3,2,1,0,0,0,1,2,3],"நடனம்":[6,5,2,0,0,-2,-1,3,4,4]};
 const S={g:F.map(()=>0),bass:0,cla:0,rev:0,lev:0,spd:1,sp3:false,spr:4,mode:"ring",glow:80,size:"l",vol:85,sort:"",favo:false,shuf:false,rep:0,idx:-1,pos:0,lib:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem("nova")||"{}"))}catch(e){}
-let saveT;const saveNow=()=>{clearTimeout(saveT);try{localStorage.setItem("nova",JSON.stringify(S))}catch(e){}};
+let saveT;const saveNow=()=>{clearTimeout(saveT);try{const keep={...S,lib:[],idx:-1,pos:0};localStorage.setItem("nova",JSON.stringify(keep))}catch(e){}};
 const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,150)};
 let tracks=[],idx=-1,shuf=!!S.shuf,rep=S.rep||0,favo=!!S.favo,ctx,an,pn,dry,sp3g,cmp,wet,bassN,claN,filt=[],LOG=null,peaks=null,stT,dc,wl,hueC=260,hueT=260,pulse=0,avgB=0,ang=0,restoringPos=0;
 const au=new Audio();au.volume=(S.vol||85)/100;au.preservesPitch=true;
@@ -166,22 +167,14 @@ const vib=n=>navigator.vibrate&&navigator.vibrate(n);
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2200)};
 const hue=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
 
-// auto save: settings in localStorage, audio files in IndexedDB
-let dbP;
-const openDB=()=>dbP||(dbP=new Promise((ok,no)=>{const q=indexedDB.open("nova-files",1);q.onupgradeneeded=()=>q.result.createObjectStore("files",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
-const txDone=tx=>new Promise((ok,no)=>{tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});
-async function putFile(r){try{const d=await openDB(),tx=d.transaction("files","readwrite");tx.objectStore("files").put(r);await txDone(tx)}catch(e){console.warn("save file",e)}}
-async function getAllFiles(){const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction("files","readonly").objectStore("files").getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
-async function deleteFileRec(id){try{const d=await openDB(),tx=d.transaction("files","readwrite");tx.objectStore("files").delete(id);await txDone(tx)}catch(e){console.warn("delete file",e)}}
-const saveLibrary=()=>{S.lib=tracks.map(t=>({id:t.id,name:t.name,fav:!!t.fav,d:t.d||0,type:t.f.type,size:t.f.size,lastModified:t.f.lastModified,path:t.path||""}));save()};
+// settings in localStorage only; playlist lasts for current session (audio files are not saved)
+async function putFile(){}
+async function getAllFiles(){return []}
+async function deleteFileRec(){}
+const saveLibrary=()=>{};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 async function restoreLibrary(){try{
- const recs=await getAllFiles(),byId=new Map(recs.map(r=>[r.id,r]));
- tracks=(S.lib||[]).filter(m=>byId.has(m.id)).map(m=>{const f=byId.get(m.id).f; if(m.path) try{f.path=m.path}catch(e){}; return{id:m.id,f,name:m.name,fav:!!m.fav,d:m.d||0,path:m.path||"",url:URL.createObjectURL(f)}});
- if(S.sort=="n")tracks.sort((a,b)=>a.name.localeCompare(b.name,"ta"));
- if(S.sort=="d")tracks.sort((a,b)=>(a.d||0)-(b.d||0));
- render();
- if(S.idx>=0&&S.idx<tracks.length){idx=S.idx;restoringPos=S.pos||0;const t=tracks[idx];au.src=t.url;au.playbackRate=S.spd;$("ttl").textContent=t.name;$("sub").textContent=t.f.name.split(".").pop().toUpperCase()+" · "+(t.f.size/1048576).toFixed(1)+" MB";$("cl").textContent=[...t.name][0]||"♪";hueT=hue(t.name);render();wave(t)}else idx=-1;
+ tracks=[]; idx=-1; S.lib=[]; S.idx=-1; S.pos=0; render();
  $("vol").value=S.vol;$("sort").value=S.sort||"";$("shuf").classList.toggle("on",shuf);$("rep").textContent=rep==2?"⟲¹":"⟲";$("rep").classList.toggle("on",rep>0);$("favo").classList.toggle("on",favo);
  }catch(e){console.warn("restore",e)}}
 
@@ -261,20 +254,32 @@ function row(t,i){const li=document.createElement("li");if(i==idx)li.className="
 function render(){const q=$("q").value.trim().toLowerCase(),ul=$("list");ul.innerHTML="";
  tracks.forEach((t,i)=>{if(q&&!t.name.toLowerCase().includes(q))return;if(favo&&!t.fav)return;ul.appendChild(row(t,i))});$("drop").style.display=tracks.length?"none":"block"}
 async function add(fs,opts={}){
- const files=[...fs].filter(f=>f.type.startsWith("audio")||/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(f.name));
- const seen=new Set(tracks.map(t=>t.path?(t.path.toLowerCase()+"|"+((t.f&&t.f.size)||0)):((t.f&&t.f.name||t.name)+"|"+((t.f&&t.f.size)||0))));
+ const allowExt=/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i;
+ const folderExt=/\.(mp3|wav|ogg|m4a)$/i;
+ const picked=[...fs].filter(f=>{
+  const name=f.name||"";
+  const ok = opts.folderOnly ? folderExt.test(name) : ((f.type&&f.type.startsWith("audio/")) || allowExt.test(name));
+  return ok;
+ });
+ const list=opts.sortByName?[...picked].sort((a,b)=>(a.name||"").localeCompare((b.name||""),undefined,{numeric:true,sensitivity:"base"})):picked;
+ const seen=new Set(tracks.map(t=>(((t.f&&t.f.name)||t.name)||"").toLowerCase()+"|"+((t.f&&t.f.size)||0)));
  let n=0;
- for(const f of files){
-  const k=f.path?(f.path.toLowerCase()+"|"+f.size):(f.name+"|"+f.size); if(seen.has(k)) continue; seen.add(k);
-  const r={id:uid(),f,name:f.name.replace(/\.[^.]+$/,""),fav:false,d:0,path:f.path||""};
-  tracks.push({...r,url:URL.createObjectURL(f)});await putFile(r);n++;
+ for(const f of list){
+  const key=((f.name||"").toLowerCase())+"|"+(f.size||0);
+  if(seen.has(key)) continue;
+  seen.add(key);
+  const r={id:uid(),f,name:(f.name||"Track").replace(/\.[^.]+$/,""),fav:false,d:0,path:f.path||""};
+  tracks.push({...r,url:URL.createObjectURL(f)});
+  n++;
  }
- if(n) saveLibrary();
  render();
  if(idx<0&&tracks.length) load(0,false);
  return n;
 }
-$("addf").onclick=()=>$("file").click();$("addd").onclick=()=>$("dir").click();$("file").onchange=e=>add(e.target.files);$("dir").onchange=e=>add(e.target.files);
+$("addf").onclick=()=>$("file").click();
+$("addd").onclick=()=>$("dir").click();
+$("file").onchange=async e=>{const n=await add(e.target.files); e.target.value=""; if(n) toast("Added "+n+" song"+(n==1?"":"s"));};
+$("dir").onchange=async e=>{const n=await add(e.target.files,{sortByName:true,folderOnly:true}); e.target.value=""; toast(n?"Added "+n+" song"+(n==1?"":"s"):"No supported music found in this folder");};
 const fromDesktop=files=>files.map(x=>{const raw=x.buffer instanceof Uint8Array?x.buffer:new Uint8Array((x.buffer&&x.buffer.data)||[]);const f=new File([raw],x.name,{type:x.type}); if(x.path) f.path=x.path; return f});
 async function loadMusicFolder(opts={}){
  if(!(window.novaDesktop&&novaDesktop.openMusicFolder)){ if(!opts.silent)$("dir").click(); return 0; }
@@ -392,7 +397,7 @@ $("conv").onclick=async()=>{const m=$("msg"),p=$("prog");if(idx<0){m.textContent
   if($("apEq").checked){const lb=off.createBiquadFilter();lb.type="lowshelf";lb.frequency.value=90;lb.gain.value=S.bass;n.connect(lb);n=lb;F.forEach((f,i)=>{const b=off.createBiquadFilter();b.type="peaking";b.frequency.value=f;b.Q.value=1.2;b.gain.value=S.g[i];n.connect(b);n=b});const hb=off.createBiquadFilter();hb.type="highshelf";hb.frequency.value=9000;hb.gain.value=S.cla;n.connect(hb);n=hb}
   n.connect(off.destination);sc.start();const blob=wav(await off.startRendering()),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=t.name+".wav";a.click();
   p.hidden=true;m.textContent="முடிந்தது: "+t.name+".wav"}catch(e){p.hidden=true;m.textContent="மாற்ற முடியவில்லை."}};
-setSize(S.size);drawEQ();(async()=>{await restoreLibrary(); if(window.novaDesktop) await loadMusicFolder({silent:true});})();addEventListener("pagehide",saveNow);addEventListener("visibilitychange",()=>{if(document.hidden)saveNow()});
+setSize(S.size);drawEQ();restoreLibrary();addEventListener("pagehide",saveNow);addEventListener("visibilitychange",()=>{if(document.hidden)saveNow()});
 if(window.novaDesktop)novaDesktop.onOpenFiles(files=>add(fromDesktop(files)));
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>

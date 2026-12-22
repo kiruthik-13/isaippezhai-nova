@@ -25,12 +25,16 @@ Open the live site in Chrome or Edge and choose **Install app** / **Add to Home 
 
 https://kiruthik-13.github.io/isaippezhai-nova/
 
+## Load music
+
+- **Add Music**: pick one or more audio files and add them to the playlist.
+- **Load Folder**: click **Load Folder** and choose a folder. Nova scans that folder and its subfolders and adds supported audio files (`.mp3`, `.wav`, `.ogg`, `.m4a`). Other files are ignored.
+- Loaded tracks are sorted by filename, duplicates are skipped (same file name and size), and the track title is the filename without extension.
+- After loading, Nova shows a message like `Added 24 songs` (or `No supported music found in this folder`).
+- Drag and drop audio files/folders onto the player also works.
+
+**Note:** Browsers cannot scan local folders automatically for security reasons. You must choose a folder using the Load Folder picker. The playlist lasts for the current session; audio files are not saved in browser storage/localStorage.
+
 ## Auto save
 
-The player saves automatically in your browser:
-
-- Settings: EQ, bass, clarity, reverb, level, playback speed, visuals, size, volume, shuffle/repeat.
-- Library: added audio files are stored in IndexedDB, so they return after a reload.
-- Favorites, sort order, last selected track and playback position are restored.
-
-Data stays in the browser/device where it was added. Clearing site data removes the saved library and settings.
+The player saves settings automatically in your browser (EQ, bass, clarity, reverb, level, playback speed, visuals, size, volume, shuffle/repeat). Playlist audio files are not stored in localStorage/IndexedDB.
